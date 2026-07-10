@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Поиск по arXiv</title>
+<style>
+  :root {
+    --accent: #0077ff;
+    --accent-dark: #0059c8;
+    --bg: #f5f7fa;
+    --card-bg: #ffffff;
+    --border: #e3e8ef;
+    --text: #1a1d24;
+    --text-muted: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    background: var(--accent);
+    color: white;
+    padding: 28px 24px;
+  }
+  header h1 {
+    margin: 0 0 4px 0;
+    font-size: 24px;
+  }
+  header p {
+    margin: 0;
+    opacity: 0.85;
+    font-size: 14px;
+  }
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+  .search-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .search-bar input[type="text"] {
+    flex: 1;
+    padding: 14px 16px;
+    font-size: 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    outline: none;
+  }
+  .search-bar input[type="text"]:focus {
+    border-color: var(--accent);
+  }
+  .search-bar button {
+    padding: 14px 24px;
+    font-size: 15px;
+    font-weight: 600;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .search-bar button:hover { background: var(--accent-dark); }
+  .search-bar button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .mode-toggle {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .mode-toggle button {
+    padding: 8px 16px;
+    font-size: 14px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    border-radius: 999px;
+    cursor: pointer;
+    color: var(--text-muted);
+  }
+  .mode-toggle button.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    font-weight: 600;
+  }
+
+  .status { color: var(--text-muted); font-size: 14px; margin: 12px 0; min-height: 20px; }
+
+  /* Search results grid */
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  .doc-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .doc-card .badges { display: flex; gap: 6px; align-items: center; }
+  .doc-card .category {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent);
+    background: #eaf2ff;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .doc-card .score {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .doc-card a.title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: none;
+    line-height: 1.35;
+  }
+  .doc-card a.title:hover { color: var(--accent); text-decoration: underline; }
+  .doc-card .snippet {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    flex: 1;
+  }
+  .doc-card a.link {
+    font-size: 12px;
+    color: var(--accent);
+    text-decoration: none;
+    word-break: break-all;
+  }
+
+  /* Ask layout */
+  .ask-layout {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 800px) {
+    .ask-layout { grid-template-columns: 1fr; }
+  }
+  .answer-box {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    font-size: 15px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+  }
+  .answer-box .answer-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 12px;
+    display: block;
+  }
+  .sources-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sources-panel .sources-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 2px;
+  }
+  .source-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+  }
+  .source-card a.title {
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 13px;
+    line-height: 1.35;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .source-card a.title:hover { color: var(--accent); text-decoration: underline; }
+  .source-card .meta { color: var(--text-muted); font-size: 11px; }
+
+  .hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Поиск по arXiv</h1>
+</header>
+
+<div class="container">
+  <div class="mode-toggle">
+    <button id="mode-search" class="active">Поиск документов</button>
+    <button id="mode-ask">Спросить ИИ</button>
+  </div>
+
+  <div class="search-bar">
+    <input type="text" id="query" placeholder="Например: последние подходы к памяти AI агентов" />
+    <button id="submit-btn">Найти</button>
+  </div>
+  <div class="hint" id="hint">Режим: поиск документов — вернёт топ релевантных статей со ссылками.</div>
+
+  <div class="status" id="status"></div>
+
+  <div id="search-results" class="results-grid"></div>
+  <div id="ask-results" class="ask-layout" style="display:none"></div>
+</div>
+
+<script>
+const API_BASE = "";
+let mode = "search"; // "search" | "ask"
+
+const queryInput = document.getElementById("query");
+const submitBtn = document.getElementById("submit-btn");
+const statusEl = document.getElementById("status");
+const hintEl = document.getElementById("hint");
+const searchResultsEl = document.getElementById("search-results");
+const askResultsEl = document.getElementById("ask-results");
+const modeSearchBtn = document.getElementById("mode-search");
+const modeAskBtn = document.getElementById("mode-ask");
+
+function setMode(newMode) {
+  mode = newMode;
+  modeSearchBtn.classList.toggle("active", mode === "search");
+  modeAskBtn.classList.toggle("active", mode === "ask");
+  hintEl.textContent = mode === "search"
+    ? "Режим: поиск документов — вернёт топ релевантных статей со ссылками."
+    : "Режим: RAG-ответ — модель отвечает на основе найденных документов, источники справа.";
+  searchResultsEl.style.display = mode === "search" ? "grid" : "none";
+  askResultsEl.style.display = mode === "ask" ? "grid" : "none";
+}
+modeSearchBtn.addEventListener("click", () => setMode("search"));
+modeAskBtn.addEventListener("click", () => setMode("ask"));
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function renderDocCard(doc) {
+  return `
+    <div class="doc-card">
+      <div class="badges">
+        <span class="category">${escapeHtml(doc.category)}</span>
+        <span class="score">score ${doc.score}</span>
+      </div>
+      <a class="title" href="${doc.url}" target="_blank" rel="noopener">${escapeHtml(doc.title)}</a>
+      <div class="snippet">${escapeHtml(doc.snippet)}…</div>
+      <a class="link" href="${doc.url}" target="_blank" rel="noopener">${doc.url}</a>
+    </div>
+  `;
+}
+
+function renderSourceCard(doc) {
+  return `
+    <div class="source-card">
+      <a class="title" href="${doc.url}" target="_blank" rel="noopener">${escapeHtml(doc.title)}</a>
+      <div class="meta">${escapeHtml(doc.category)} · score ${doc.score}</div>
+    </div>
+  `;
+}
+
+async function runSearch(query) {
+  const res = await fetch(`${API_BASE}/search?q=${encodeURIComponent(query)}&top_n=9`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  searchResultsEl.innerHTML = data.results.map(renderDocCard).join("");
+}
+
+async function runAsk(query) {
+  const res = await fetch(`${API_BASE}/ask?q=${encodeURIComponent(query)}&top_n=5`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  askResultsEl.innerHTML = `
+    <div class="answer-box">
+      <span class="answer-label">Ответ модели</span>
+      ${escapeHtml(data.answer)}
+    </div>
+    <div class="sources-panel">
+      <div class="sources-label">Источники</div>
+      ${data.sources.map(renderSourceCard).join("")}
+    </div>
+  `;
+}
+
+async function handleSubmit() {
+  const query = queryInput.value.trim();
+  if (!query) return;
+
+  submitBtn.disabled = true;
+  statusEl.textContent = mode === "ask" ? "Ищу документы и жду ответ модели…" : "Ищу документы…";
+  searchResultsEl.innerHTML = "";
+  askResultsEl.innerHTML = "";
+
+  try {
+    if (mode === "search") {
+      await runSearch(query);
+    } else {
+      await runAsk(query);
+    }
+    statusEl.textContent = "";
+  } catch (err) {
+    statusEl.textContent = `Ошибка: ${err.message}`;
+  } finally {
+    submitBtn.disabled = false;
+  }
+}
+
+submitBtn.addEventListener("click", handleSubmit);
+queryInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") handleSubmit();
+});
+</script>
+
+</body>
+</html>
