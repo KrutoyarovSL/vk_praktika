@@ -89,11 +89,10 @@ def translate_to_english(query: str) -> str:
         return query
 
 
-def bm25_search(query: str, top_k: int):
+def bm25_search(query: str, top_k: int) -> list[tuple[str, float]]:
     tokens = word_tokenize(query.lower())
     scores = bm25.get_scores(tokens)
-    pairs = list(zip(bm25_doc_ids, scores))
-    ranked = sorted(pairs, key=lambda pair: pair[1], reverse=True)
+    ranked = sorted(zip(bm25_doc_ids, scores), key=lambda x: x[1], reverse=True)
     return ranked[:top_k]
 
 
