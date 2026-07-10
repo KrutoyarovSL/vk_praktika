@@ -1,0 +1,10 @@
+qdrant-client
+rank_bm25
+sentence-transformers
+torch
+nltk
+fastapi
+uvicorn
+groq
+python-dotenv
+deep-translator
