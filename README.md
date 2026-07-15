@@ -1,5 +1,7 @@
 # Поисковик по arXiv (кейс «Поисковик, RAG»)
 
+ВИДЕО-ДЕМОНСТРАЦИЯ: https://drive.google.com/file/d/1Q0bGgbP7cgGiCiFSaCwklJwQMtEcE5w1/view?usp=sharing
+
 Гибридный поисковый сервис по корпусу статей arXiv (категория `cs.CL`, ~7800 документов):
 полнотекстовый поиск (BM25) + векторный поиск (HNSW через Qdrant), объединённые через
 Reciprocal Rank Fusion, плюс RAG-суммаризация ответа через LLM.
